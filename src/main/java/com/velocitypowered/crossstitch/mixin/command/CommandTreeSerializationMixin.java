@@ -20,13 +20,16 @@ public class CommandTreeSerializationMixin {
     @Unique
     private static final Set<String> BUILT_IN_REGISTRY_KEYS = Set.of("minecraft", "brigadier");
     @Unique
+    private static final Set<String> FORCE_WRAP_ARGUMENTS = Set.of("minecraft:team_color", "minecraft:hex_color");
+    @Unique
     private static final int MOD_ARGUMENT_INDICATOR = -256;
 
     @Inject(method = "write(Lnet/minecraft/network/PacketByteBuf;Lnet/minecraft/command/argument/serialize/ArgumentSerializer;Lnet/minecraft/command/argument/serialize/ArgumentSerializer$ArgumentTypeProperties;)V",
             at = @At("HEAD"), cancellable = true)
     private static <A extends ArgumentType<?>, T extends ArgumentSerializer.ArgumentTypeProperties<A>> void writeNode$wrapInVelocityModArgument(PacketByteBuf buf, ArgumentSerializer<A, T> serializer, ArgumentSerializer.ArgumentTypeProperties<A> properties, CallbackInfo ci) {
         Optional<RegistryKey<ArgumentSerializer<?, ?>>> entry = Registries.COMMAND_ARGUMENT_TYPE.getKey(serializer)
-                .filter(keyed -> !BUILT_IN_REGISTRY_KEYS.contains(keyed.getValue().getNamespace()));
+                .filter(keyed -> !BUILT_IN_REGISTRY_KEYS.contains(keyed.getValue().getNamespace())
+                        || FORCE_WRAP_ARGUMENTS.contains(keyed.getValue().toString()));
 
         if (entry.isPresent()) {
             // Not a standard Minecraft argument type - so we need to wrap it
